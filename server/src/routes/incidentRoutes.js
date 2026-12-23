@@ -5,10 +5,13 @@ import {
   getIncidentById,
   createIncident,
   addIncidentUpdate,
+  uploadIncidentAttachment,
+  deleteIncidentAttachment,
   deleteIncident,
 } from '../controllers/incidentController.js';
 import { INCIDENT_SEVERITIES, INCIDENT_STATUSES } from '../models/Incident.js';
 import { validateBody, validateObjectId } from '../middleware/validate.js';
+import { uploadSingleAttachment } from '../middleware/upload.js';
 
 const router = Router();
 
@@ -30,6 +33,13 @@ router.get('/', listIncidents);
 router.post('/', validateBody(createIncidentSchema), createIncident);
 router.get('/:id', validateObjectId('id'), getIncidentById);
 router.post('/:id/updates', validateObjectId('id'), validateBody(addUpdateSchema), addIncidentUpdate);
+router.post('/:id/attachments', validateObjectId('id'), uploadSingleAttachment, uploadIncidentAttachment);
+router.delete(
+  '/:id/attachments/:attachmentId',
+  validateObjectId('id'),
+  validateObjectId('attachmentId'),
+  deleteIncidentAttachment
+);
 router.delete('/:id', validateObjectId('id'), deleteIncident);
 
 export default router;

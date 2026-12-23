@@ -1,6 +1,7 @@
 import { Incident } from '../models/Incident.js';
 import { Service } from '../models/Service.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
+import { deleteAttachment, uploadAttachment } from '../services/storageService.js';
 
 export const listIncidents = asyncHandler(async (req, res) => {
   const { status, severity, serviceId, search, state } = req.query;
@@ -128,10 +129,77 @@ export const addIncidentUpdate = asyncHandler(async (req, res) => {
   res.json({ success: true, data: populated });
 });
 
+export const uploadIncidentAttachment = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    throw new AppError('No file provided. Attach a file under the "file" field.', 400);
+  }
+
+  const incident = await Incident.findById(req.params.id);
+  if (!incident) {
+    throw new AppError('Incident not found', 404);
+  }
+
+  const uploaded = await uploadAttachment(req.file.buffer, {
+    originalName: req.file.originalname,
+    mimeType: req.file.mimetype,
+  });
+
+  incident.attachments.push({
+    url: uploaded.url,
+    publicId: uploaded.publicId,
+    resourceType: uploaded.resourceType,
+    originalName: req.file.originalname,
+    mimeType: req.file.mimetype,
+    sizeBytes: req.file.size,
+  });
+
+  await incident.save();
+
+  const populated = await Incident.findById(incident._id).populate(
+    'service',
+    'name environment status owner'
+  );
+
+  res.status(201).json({ success: true, data: populated });
+});
+
+export const deleteIncidentAttachment = asyncHandler(async (req, res) => {
+  const { id, attachmentId } = req.params;
+
+  const incident = await Incident.findById(id);
+  if (!incident) {
+    throw new AppError('Incident not found', 404);
+  }
+
+  const attachment = incident.attachments.id(attachmentId);
+  if (!attachment) {
+    throw new AppError('Attachment not found', 404);
+  }
+
+  await deleteAttachment(attachment.publicId, attachment.resourceType);
+  attachment.deleteOne();
+  await incident.save();
+
+  const populated = await Incident.findById(incident._id).populate(
+    'service',
+    'name environment status owner'
+  );
+
+  res.json({ success: true, data: populated });
+});
+
 export const deleteIncident = asyncHandler(async (req, res) => {
   const incident = await Incident.findById(req.params.id);
   if (!incident) {
     throw new AppError('Incident not found', 404);
+  }
+
+  if (incident.attachments.length > 0) {
+    await Promise.allSettled(
+      incident.attachments.map((att) =>
+        deleteAttachment(att.publicId, att.resourceType)
+      )
+    );
   }
 
   await incident.deleteOne();
