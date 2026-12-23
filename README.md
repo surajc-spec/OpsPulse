@@ -177,10 +177,10 @@ During development, **Code0 (Frigga CodeZero VS Code Extension)** was used along
    - **Independently verified:** Inspected `app.js` and `env.js` to confirm no secrets are hardcoded and verified each finding in code.
    - **Outcome:** Hardened `upload.js` (strict MIME-to-extension matching) and `storageService.js` (pure UUID object keys `incidents/<uuid><ext>`, `ContentDisposition: 'attachment'`, and genericized `502` error responses), then re-ran `npm test` (5/5 passing).
 
-3. **Edge-Case Test Verification (`Test Writer` Specialist)**
-   - **How it helped:** Reviewed `server/tests/api.test.js` covering duplicate service `409`, deleting a service with active incidents `409`, invalid ObjectId `400`, unsupported file upload `400`, and R2 attachment upload/delete.
-   - **Independently verified:** Executed `cd server; npm test` (`vitest run`) locally against `mongodb-memory-server` and observed all 5 integration tests pass.
-   - **Outcome:** Verified regression suite passes after security hardening.
+3. **Edge-Case Test Generation & Verification (`Test Writer` Specialist)**
+   - **How it helped:** Reviewed `server/tests/api.test.js` and `server/src/middleware/errorHandler.js`, identifying untested upload edge cases: files exceeding the 5 MB Multer limit (`LIMIT_FILE_SIZE`) and requests missing the `file` field.
+   - **Independently verified:** Added the edge-case test to `server/tests/api.test.js`, ran `cd server; npm test` (`vitest run`) locally against `mongodb-memory-server`, and observed all 6 integration tests pass.
+   - **Outcome:** Expanded regression coverage across CRUD, validation, R2 mocks, and upload limit guards (6/6 passing).
 
 4. **Pre-Submission Branch & Build Verification (`PR Reviewer` Specialist)**
    - **How it helped:** Reviewed feature branches (`feat/cloud-storage`, `feat/cloudflare-r2`, `feat/frontend-ui`) for error handling, cleanup on delete, and React form validation.
