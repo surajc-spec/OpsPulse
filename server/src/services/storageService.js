@@ -73,10 +73,17 @@ export const deleteAttachment = async (objectKey) => {
     return;
   }
 
-  await getR2Client().send(
-    new DeleteObjectCommand({
-      Bucket: env.r2.bucketName,
-      Key: objectKey,
-    })
-  );
+  try {
+    await getR2Client().send(
+      new DeleteObjectCommand({
+        Bucket: env.r2.bucketName,
+        Key: objectKey,
+      })
+    );
+  } catch (error) {
+    if (process.env.NODE_ENV !== 'test') {
+      console.error('[R2DeleteError]', error.message);
+    }
+    throw new AppError('Failed to delete attachment from cloud storage', 502);
+  }
 };
