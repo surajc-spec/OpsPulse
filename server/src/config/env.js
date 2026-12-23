@@ -7,17 +7,20 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/opspulse',
-  cloudinary: {
-    cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
-    apiKey: process.env.CLOUDINARY_API_KEY || '',
-    apiSecret: process.env.CLOUDINARY_API_SECRET || '',
+  r2: {
+    accountId: process.env.R2_ACCOUNT_ID || '',
+    accessKeyId: process.env.R2_ACCESS_KEY_ID || '',
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || '',
+    bucketName: process.env.R2_BUCKET_NAME || '',
+    publicUrl: (process.env.R2_PUBLIC_URL || '').replace(/\/+$/, ''),
   },
 };
 
-export const isCloudinaryConfigured = () =>
+export const isR2Configured = () =>
   Boolean(
-    env.cloudinary.cloudName &&
-      env.cloudinary.apiKey &&
-      env.cloudinary.apiSecret &&
-      !env.cloudinary.cloudName.startsWith('your_')
+    env.r2.accountId &&
+      env.r2.accessKeyId &&
+      env.r2.secretAccessKey &&
+      env.r2.bucketName &&
+      !env.r2.accountId.startsWith('your_')
   );

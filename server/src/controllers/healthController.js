@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { isCloudinaryConfigured } from '../config/env.js';
+import { isR2Configured } from '../config/env.js';
 
 export const getHealth = (_req, res) => {
   const dbState = mongoose.connection.readyState;
@@ -15,7 +15,8 @@ export const getHealth = (_req, res) => {
     status: 'ok',
     uptimeSeconds: Math.round(process.uptime()),
     database: dbStatusMap[dbState] || 'unknown',
-    cloudStorageConfigured: isCloudinaryConfigured(),
+    cloudStorageProvider: 'cloudflare-r2',
+    cloudStorageConfigured: isR2Configured(),
     timestamp: new Date().toISOString(),
   });
 };
