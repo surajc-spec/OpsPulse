@@ -1,17 +1,18 @@
+import path from 'node:path';
 import multer from 'multer';
 import { AppError } from './errorHandler.js';
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
-const ALLOWED_MIME_TYPES = new Set([
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-  'image/gif',
-  'application/pdf',
-  'text/plain',
-  'text/csv',
-  'application/json',
+const ALLOWED_MIME_EXTENSIONS = new Map([
+  ['image/png', ['.png']],
+  ['image/jpeg', ['.jpg', '.jpeg']],
+  ['image/webp', ['.webp']],
+  ['image/gif', ['.gif']],
+  ['application/pdf', ['.pdf']],
+  ['text/plain', ['.txt', '.log']],
+  ['text/csv', ['.csv']],
+  ['application/json', ['.json']],
 ]);
 
 export const uploadSingleAttachment = multer({
@@ -20,10 +21,13 @@ export const uploadSingleAttachment = multer({
     fileSize: MAX_FILE_SIZE_BYTES,
   },
   fileFilter: (_req, file, cb) => {
-    if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
+    const allowedExts = ALLOWED_MIME_EXTENSIONS.get(file.mimetype);
+    const ext = path.extname(file.originalname || '').toLowerCase();
+
+    if (!allowedExts || !allowedExts.includes(ext)) {
       return cb(
         new AppError(
-          `Unsupported file type (${file.mimetype}). Allowed: PNG, JPEG, WEBP, GIF, PDF, TXT, CSV, JSON.`,
+          `Unsupported file type or extension (${file.mimetype} / ${ext || 'none'}). Allowed: PNG, JPEG, WEBP, GIF, PDF, TXT, LOG, CSV, JSON.`,
           400
         )
       );

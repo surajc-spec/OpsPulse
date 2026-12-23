@@ -20,8 +20,10 @@ function getR2Client() {
   return r2Client;
 }
 
+const SAFE_EXTENSION_PATTERN = /^\.[a-z0-9]{1,8}$/;
+
 /**
- * Upload a file buffer to Cloudflare R2 under incidents/<uuid>-<filename>.
+ * Upload a file buffer to Cloudflare R2 under incidents/<uuid><ext>.
  */
 export const uploadAttachment = async (buffer, { originalName, mimeType }) => {
   if (!isR2Configured()) {
@@ -31,8 +33,9 @@ export const uploadAttachment = async (buffer, { originalName, mimeType }) => {
     );
   }
 
-  const safeBase = path.basename(originalName).replace(/[^a-zA-Z0-9._-]/g, '_');
-  const objectKey = `incidents/${crypto.randomUUID()}-${safeBase}`;
+  const rawExt = path.extname(originalName || '').toLowerCase();
+  const safeExt = SAFE_EXTENSION_PATTERN.test(rawExt) ? rawExt : '';
+  const objectKey = `incidents/${crypto.randomUUID()}${safeExt}`;
 
   try {
     await getR2Client().send(
@@ -41,10 +44,14 @@ export const uploadAttachment = async (buffer, { originalName, mimeType }) => {
         Key: objectKey,
         Body: buffer,
         ContentType: mimeType,
+        ContentDisposition: 'attachment',
       })
     );
   } catch (error) {
-    throw new AppError(`Cloudflare R2 upload failed: ${error.message}`, 502);
+    if (process.env.NODE_ENV !== 'test') {
+      console.error('[R2UploadError]', error.message);
+    }
+    throw new AppError('Failed to upload attachment to cloud storage', 502);
   }
 
   const publicBase =
