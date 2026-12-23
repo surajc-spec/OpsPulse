@@ -1,5 +1,3 @@
-import { Activity, AlertTriangle, CheckCircle2, Server } from 'lucide-react';
-
 export function SummaryCards({ summary }) {
   const totals = summary?.totals || {
     services: 0,
@@ -8,38 +6,24 @@ export function SummaryCards({ summary }) {
     resolvedIncidents: 0,
   };
 
-  const cards = [
-    {
-      label: 'Monitored Services',
-      value: totals.services,
-      icon: <Server size={18} color="#38bdf8" />,
-    },
-    {
-      label: 'Open Incidents',
-      value: totals.openIncidents,
-      icon: <Activity size={18} color="#f97316" />,
-    },
-    {
-      label: 'Critical Open',
-      value: totals.criticalOpen,
-      icon: <AlertTriangle size={18} color="#ef4444" />,
-    },
-    {
-      label: 'Resolved Incidents',
-      value: totals.resolvedIncidents,
-      icon: <CheckCircle2 size={18} color="#22c55e" />,
-    },
+  const items = [
+    { label: 'Services', value: totals.services },
+    { label: 'Open Incidents', value: totals.openIncidents },
+    { label: 'Critical Open', value: totals.criticalOpen, highlight: totals.criticalOpen > 0 },
+    { label: 'Resolved', value: totals.resolvedIncidents },
   ];
 
   return (
-    <div className="summary-grid">
-      {cards.map((card) => (
-        <div key={card.label} className="card">
-          <div className="summary-card-label">
-            <span>{card.label}</span>
-            {card.icon}
+    <div className="summary-strip">
+      {items.map((item) => (
+        <div key={item.label} className="summary-cell">
+          <div className="summary-label">{item.label}</div>
+          <div
+            className="summary-value"
+            style={item.highlight ? { color: 'var(--red)' } : undefined}
+          >
+            {item.value}
           </div>
-          <div className="summary-card-value">{card.value}</div>
         </div>
       ))}
     </div>

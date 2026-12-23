@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, Edit3, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Edit3, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { api } from './services/api.js';
 import { SummaryCards } from './components/SummaryCards.jsx';
 import { StatusBadge } from './components/StatusBadge.jsx';
@@ -8,14 +8,13 @@ import { IncidentModal } from './components/IncidentModal.jsx';
 import { IncidentDetailModal } from './components/IncidentDetailModal.jsx';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState('overview');
   const [summary, setSummary] = useState(null);
   const [services, setServices] = useState([]);
   const [incidents, setIncidents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Incident filters
   const [filters, setFilters] = useState({
     state: '',
     severity: '',
@@ -23,7 +22,6 @@ export default function App() {
     search: '',
   });
 
-  // Modals
   const [serviceModalOpen, setServiceModalOpen] = useState(false);
   const [editingService, setEditingService] = useState(null);
   const [incidentModalOpen, setIncidentModalOpen] = useState(false);
@@ -107,58 +105,59 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div className="brand">
-          <Activity size={22} color="#38bdf8" />
-          <div>
-            <div>OpsPulse</div>
-            <div className="brand-sub">Service Health & Incident Tracker</div>
+        <div className="topbar-inner">
+          <div className="topbar-left">
+            <div className="brand">
+              <span className="brand-dot" />
+              <span>OpsPulse</span>
+            </div>
+
+            <nav className="nav-tabs">
+              {['overview', 'incidents', 'services'].map((tab) => (
+                <button
+                  key={tab}
+                  className={`nav-tab ${activeTab === tab ? 'active' : ''}`}
+                  onClick={() => setActiveTab(tab)}
+                >
+                  {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                </button>
+              ))}
+            </nav>
           </div>
-        </div>
 
-        <nav className="nav-tabs">
-          {['dashboard', 'incidents', 'services'].map((tab) => (
-            <button
-              key={tab}
-              className={`nav-tab ${activeTab === tab ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab)}
-            >
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
+          <div className="topbar-actions">
+            <button className="btn btn-sm" onClick={loadData} title="Refresh">
+              <RefreshCw size={13} /> Refresh
             </button>
-          ))}
-        </nav>
-
-        <div className="topbar-actions">
-          <button className="btn btn-sm" onClick={loadData} title="Refresh">
-            <RefreshCw size={14} /> Refresh
-          </button>
-          <button
-            className="btn btn-sm"
-            onClick={() => {
-              setEditingService(null);
-              setServiceModalOpen(true);
-            }}
-          >
-            <Plus size={14} /> Add Service
-          </button>
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={() => setIncidentModalOpen(true)}
-          >
-            <Plus size={14} /> Report Incident
-          </button>
+            <button
+              className="btn btn-sm"
+              onClick={() => {
+                setEditingService(null);
+                setServiceModalOpen(true);
+              }}
+            >
+              <Plus size={13} /> New Service
+            </button>
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={() => setIncidentModalOpen(true)}
+            >
+              <Plus size={13} /> Report Incident
+            </button>
+          </div>
         </div>
       </header>
 
       <main className="main-content">
         {error && <div className="alert-error">{error}</div>}
 
-        {activeTab === 'dashboard' && (
+        {activeTab === 'overview' && (
           <>
             <SummaryCards summary={summary} />
 
             <section>
               <div className="section-header">
-                <h2 className="section-title">Service Health Overview</h2>
+                <h2 className="section-title">Service Health</h2>
               </div>
               {loading && services.length === 0 ? (
                 <div className="empty-state">Loading services...</div>
@@ -171,8 +170,9 @@ export default function App() {
                       <div className="service-card-top">
                         <div>
                           <div className="service-name">{svc.name}</div>
-                          <div className="service-meta">
-                            {svc.environment} • {svc.owner}
+                          <div className="service-meta" style={{ marginTop: '0.2rem', display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                            <span className="mono-tag">{svc.environment}</span>
+                            <span>{svc.owner}</span>
                           </div>
                         </div>
                         <StatusBadge value={svc.status} />
@@ -180,8 +180,8 @@ export default function App() {
                       {svc.description && (
                         <div className="service-meta">{svc.description}</div>
                       )}
-                      <div className="service-meta">
-                        Active incidents: <strong>{svc.activeIncidentCount || 0}</strong>
+                      <div className="service-meta" style={{ marginTop: 'auto' }}>
+                        Open incidents: <strong>{svc.activeIncidentCount || 0}</strong>
                       </div>
                     </div>
                   ))}
@@ -191,13 +191,13 @@ export default function App() {
 
             <section>
               <div className="section-header">
-                <h2 className="section-title">Recent Open Incidents</h2>
+                <h2 className="section-title">Open Incidents</h2>
                 <button className="btn btn-sm" onClick={() => setActiveTab('incidents')}>
-                  View All Incidents
+                  View All
                 </button>
               </div>
               {summary?.recentOpenIncidents?.length ? (
-                <div className="incident-list">
+                <div className="panel incident-list incident-panel-list">
                   {summary.recentOpenIncidents.map((inc) => (
                     <div
                       key={inc._id}
@@ -207,8 +207,8 @@ export default function App() {
                       <div>
                         <div className="incident-title">{inc.title}</div>
                         <div className="incident-sub">
-                          {inc.service?.name || 'Unknown Service'} • Reported by{' '}
-                          {inc.reportedBy} • {new Date(inc.createdAt).toLocaleString()}
+                          {inc.service?.name || 'Unknown Service'} · {inc.reportedBy} ·{' '}
+                          {new Date(inc.createdAt).toLocaleString()}
                         </div>
                       </div>
                       <div className="incident-badges">
@@ -219,7 +219,7 @@ export default function App() {
                   ))}
                 </div>
               ) : (
-                <div className="empty-state">All systems operational. No open incidents.</div>
+                <div className="empty-state">No open incidents.</div>
               )}
             </section>
           </>
@@ -276,7 +276,7 @@ export default function App() {
             {incidents.length === 0 ? (
               <div className="empty-state">No incidents match the current filters.</div>
             ) : (
-              <div className="incident-list">
+              <div className="panel incident-list incident-panel-list">
                 {incidents.map((inc) => (
                   <div
                     key={inc._id}
@@ -286,9 +286,8 @@ export default function App() {
                     <div>
                       <div className="incident-title">{inc.title}</div>
                       <div className="incident-sub">
-                        {inc.service?.name || 'Unknown Service'} • {inc.updates?.length || 0}{' '}
-                        updates • {inc.attachments?.length || 0} attachments • Reported by{' '}
-                        {inc.reportedBy}
+                        {inc.service?.name || 'Unknown Service'} · {inc.updates?.length || 0}{' '}
+                        updates · {inc.attachments?.length || 0} files · {inc.reportedBy}
                       </div>
                     </div>
                     <div className="incident-badges">
@@ -305,11 +304,11 @@ export default function App() {
         {activeTab === 'services' && (
           <section>
             <div className="section-header">
-              <h2 className="section-title">Managed Services ({services.length})</h2>
+              <h2 className="section-title">Services ({services.length})</h2>
             </div>
 
             {services.length === 0 ? (
-              <div className="empty-state">No services added yet. Click "Add Service" above.</div>
+              <div className="empty-state">No services added yet.</div>
             ) : (
               <div className="service-grid">
                 {services.map((svc) => (
@@ -317,8 +316,9 @@ export default function App() {
                     <div className="service-card-top">
                       <div>
                         <div className="service-name">{svc.name}</div>
-                        <div className="service-meta">
-                          {svc.environment} • {svc.owner}
+                        <div className="service-meta" style={{ marginTop: '0.2rem', display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                          <span className="mono-tag">{svc.environment}</span>
+                          <span>{svc.owner}</span>
                         </div>
                       </div>
                       <StatusBadge value={svc.status} />
@@ -332,13 +332,14 @@ export default function App() {
                         justifyContent: 'space-between',
                         alignItems: 'center',
                         marginTop: 'auto',
-                        paddingTop: '0.5rem',
+                        paddingTop: '0.45rem',
+                        borderTop: '1px solid var(--border)',
                       }}
                     >
                       <span className="service-meta">
                         Open: <strong>{svc.activeIncidentCount || 0}</strong>
                       </span>
-                      <div style={{ display: 'flex', gap: '0.4rem' }}>
+                      <div style={{ display: 'flex', gap: '0.35rem' }}>
                         <button
                           className="btn btn-sm"
                           onClick={() => {
@@ -346,13 +347,13 @@ export default function App() {
                             setServiceModalOpen(true);
                           }}
                         >
-                          <Edit3 size={13} /> Edit
+                          <Edit3 size={12} /> Edit
                         </button>
                         <button
                           className="btn btn-danger btn-sm"
                           onClick={() => handleDeleteService(svc._id)}
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={12} />
                         </button>
                       </div>
                     </div>
