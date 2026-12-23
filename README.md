@@ -165,24 +165,24 @@ Runs the Vitest + Supertest integration suite against an in-memory MongoDB insta
 
 ## AI Development Experience — Code0 (CodeZero)
 
-During development, **Code0 (Frigga CodeZero VS Code Extension)** was used alongside Git-based incremental workflows. Below are the specific development activities completed with Code0 *(update with your exact verified observations after running Code0 in VS Code)*:
+During development, **Code0 (Frigga CodeZero VS Code Extension)** was used alongside Git-based incremental workflows. Below are the specific development activities completed with Code0:
 
-1. **Codebase Exploration & Dependency Tracing (`Code-Zero` Lead)**
-   - **How it helped:** Indexed the repository and traced the cross-file flow from `incidentRoutes.js` → `incidentController.js` → `Service.js` / `Incident.js` → `storageService.js`.
-   - **Independently verified:** Checked Mongoose schema references, status transition logic, and `activeIncidentCount` aggregation in `serviceController.js`.
-   - **Outcome:** Confirmed clean separation between routes, validation, controllers, and cloud storage.
+1. **End-to-End Attachment Flow Trace (`Code-Zero` Lead)**
+   - **How it helped:** Indexed the repository and traced the full 8-step upload flow across `client/src/components/IncidentDetailModal.jsx` (lines 44–56, 121–137) → `App.jsx` → `services/api.js` → `incidentRoutes.js` → `upload.js` → `incidentController.js` → `storageService.js` → `Incident.js`.
+   - **Independently verified:** Cross-checked every cited file and line range against the actual source code and Mongoose `attachmentSchema`.
+   - **Outcome:** Confirmed clean separation between client FormData handling, Multer validation, R2 upload, and MongoDB persistence.
 
 2. **Cloud Storage & Upload Security Audit (`Security Reviewer` Specialist)**
-   - **How it helped:** Reviewed `upload.js`, `storageService.js`, and `errorHandler.js` for MIME allowlisting, file size limits, memory storage usage, and secret handling.
-   - **Independently verified:** Inspected `ALLOWED_MIME_TYPES`, `MAX_FILE_SIZE_BYTES` (5 MB), and `.gitignore` rules for `.env`.
-   - **Outcome:** Verified that untrusted files are never written to local disk and invalid types return `400`.
+   - **How it helped:** Audited `server/src/middleware/upload.js`, `server/src/services/storageService.js`, `server/src/routes/incidentRoutes.js`, and `server/src/app.js`. Flagged spoofable client-supplied MIME types, user-controlled filenames in R2 object keys, missing `Content-Disposition: attachment`, raw R2 SDK error message exposure, and open routes (accepted as an intentional demo trade-off).
+   - **Independently verified:** Inspected `app.js` and `env.js` to confirm no secrets are hardcoded and verified each finding in code.
+   - **Outcome:** Hardened `upload.js` (strict MIME-to-extension matching) and `storageService.js` (pure UUID object keys `incidents/<uuid><ext>`, `ContentDisposition: 'attachment'`, and genericized `502` error responses), then re-ran `npm test` (5/5 passing).
 
-3. **Edge-Case Test Generation & Verification (`Test Writer` Specialist)**
-   - **How it helped:** Suggested edge cases for `server/tests/api.test.js` (duplicate service `409`, deleting a service with active incidents `409`, invalid ObjectId `400`, unsupported file upload `400`).
-   - **Independently verified:** Ran `npm test` (`vitest run`) locally and confirmed all 5 integration tests pass.
-   - **Outcome:** Reliable regression suite covering core CRUD, validation, and cloud attachment flows.
+3. **Edge-Case Test Verification (`Test Writer` Specialist)**
+   - **How it helped:** Reviewed `server/tests/api.test.js` covering duplicate service `409`, deleting a service with active incidents `409`, invalid ObjectId `400`, unsupported file upload `400`, and R2 attachment upload/delete.
+   - **Independently verified:** Executed `cd server; npm test` (`vitest run`) locally against `mongodb-memory-server` and observed all 5 integration tests pass.
+   - **Outcome:** Verified regression suite passes after security hardening.
 
-4. **Pre-Merge Branch Review (`PR Reviewer` Specialist)**
-   - **How it helped:** Reviewed feature branches (`feat/cloud-storage`, `feat/frontend-ui`) for missing error states, cleanup on delete, and React form validation.
-   - **Independently verified:** Verified `vite build` succeeds cleanly and tested UI workflows end-to-end.
+4. **Pre-Submission Branch & Build Verification (`PR Reviewer` Specialist)**
+   - **How it helped:** Reviewed feature branches (`feat/cloud-storage`, `feat/cloudflare-r2`, `feat/frontend-ui`) for error handling, cleanup on delete, and React form validation.
+   - **Independently verified:** Verified `vite build` succeeds cleanly and ran live smoke tests against MongoDB Atlas (`npm run seed`) and Cloudflare R2 (`PutObjectCommand` / `DeleteObjectCommand`).
    - **Outcome:** Clean, maintainable codebase ready for review.
