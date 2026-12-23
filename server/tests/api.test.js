@@ -154,6 +154,38 @@ describe('OpsPulse API', () => {
     expect(delAttRes.body.data.attachments).toHaveLength(0);
   });
 
+  it('rejects oversized (>5 MB) and missing attachment uploads', async () => {
+    const service = await Service.create({
+      name: 'Edge Test Service',
+      environment: 'production',
+      owner: 'Infra',
+    });
+
+    const incident = await Incident.create({
+      title: 'Upload limit check',
+      description: 'Testing multer size limit and missing file guard.',
+      service: service._id,
+      severity: 'low',
+      reportedBy: 'Suraj',
+    });
+
+    const noFileRes = await request(app)
+      .post(`/api/incidents/${incident._id}/attachments`)
+      .send();
+    expect(noFileRes.status).toBe(400);
+    expect(noFileRes.body.message).toMatch(/No file provided/);
+
+    const bigRes = await request(app)
+      .post(`/api/incidents/${incident._id}/attachments`)
+      .attach('file', Buffer.alloc(5 * 1024 * 1024 + 1), {
+        filename: 'too-big.png',
+        contentType: 'image/png',
+      });
+    expect(bigRes.status).toBe(400);
+    expect(bigRes.body.message).toMatch(/5 MB limit/);
+    expect(uploadAttachment).not.toHaveBeenCalled();
+  });
+
   it('returns 400 for invalid ObjectId and 404 for unknown routes', async () => {
     const badId = await request(app).get('/api/incidents/not-an-id');
     expect(badId.status).toBe(400);
