@@ -159,7 +159,14 @@ Runs the Vitest + Supertest integration suite against an in-memory MongoDB insta
 
 ## Screenshots & Demo
 
-> *Add screenshots of the Dashboard, Incidents Filter view, and Incident Detail modal with Cloud Attachments here before final submission.*
+### Overview Dashboard
+![OpsPulse Overview Dashboard](./Screenshot%202026-12-23%20170647.png)
+
+### Incidents Search & Filtering
+![OpsPulse Incidents View](./Screenshot%202026-12-23%20170637.png)
+
+### Services Management
+![OpsPulse Services View](./Screenshot%202026-12-23%20170642.png)
 
 ---
 
