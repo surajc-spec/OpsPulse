@@ -182,7 +182,7 @@ During development, **Code0 (Frigga CodeZero VS Code Extension)** was used along
    - **Independently verified:** Added the edge-case test to `server/tests/api.test.js`, ran `cd server; npm test` (`vitest run`) locally against `mongodb-memory-server`, and observed all 6 integration tests pass.
    - **Outcome:** Expanded regression coverage across CRUD, validation, R2 mocks, and upload limit guards (6/6 passing).
 
-4. **Pre-Submission Branch & Build Verification (`PR Reviewer` Specialist)**
-   - **How it helped:** Reviewed feature branches (`feat/cloud-storage`, `feat/cloudflare-r2`, `feat/frontend-ui`) for error handling, cleanup on delete, and React form validation.
-   - **Independently verified:** Verified `vite build` succeeds cleanly and ran live smoke tests against MongoDB Atlas (`npm run seed`) and Cloudflare R2 (`PutObjectCommand` / `DeleteObjectCommand`).
-   - **Outcome:** Clean, maintainable codebase ready for review.
+4. **Pre-Submission Error-Handling Audit (`PR Reviewer` Specialist)**
+   - **How it helped:** Reviewed `server/src/**/*.js` for missing error handling and edge cases, flagging a potential missing 404 guard in `deleteIncidentAttachment` (`incidentController.js:174-180`) and unhandled R2 delete errors in `storageService.js:64-75`.
+   - **Independently verified:** Inspected `incidentController.js` lines 174–177 and confirmed the `404` guard (`if (!attachment) throw new AppError('Attachment not found', 404)`) was already present (rejected the false positive), while confirming `deleteAttachment` in `storageService.js` lacked a `try/catch` wrapper.
+   - **Outcome:** Wrapped `DeleteObjectCommand` in `storageService.js` with `try/catch` returning a clean `502 AppError`, and re-ran `npm test` (6/6 passing) and `vite build`.
