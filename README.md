@@ -1,6 +1,6 @@
 # OpsPulse — Service Health & Incident Status Tracker
 
-OpsPulse is a full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) application with **Cloud Storage** integration (Cloudinary) built for engineering and DevOps teams to monitor service health, report incidents, post timestamped resolution updates, and attach diagnostic evidence (screenshots, logs, PDFs).
+OpsPulse is a full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) application with **Cloud Storage** integration (Cloudflare R2) built for engineering and DevOps teams to monitor service health, report incidents, post timestamped resolution updates, and attach diagnostic evidence (screenshots, logs, PDFs).
 
 ---
 
@@ -10,7 +10,7 @@ OpsPulse is a full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) appli
 - **Service Management:** Create, edit, and delete monitored services with environment (`production`, `staging`, `development`), owner team, and status (`operational`, `degraded`, `outage`, `maintenance`). Blocks deleting services that still have active incidents (`409 Conflict`).
 - **Incident Lifecycle & Timeline:** Report incidents linked to a service, automatically reflect `critical` (`outage`) and `high` (`degraded`) incidents on the linked service, post timestamped status updates (`investigating` → `identified` → `monitoring` → `resolved`), and restore service status to `operational` when all open incidents are resolved.
 - **Search & Multi-Filter:** Filter incidents by state (`open` / `resolved`), severity, affected service, or keyword search.
-- **Cloud Storage Attachments:** Upload incident evidence (PNG, JPEG, WEBP, GIF, PDF, TXT, CSV, JSON up to 5 MB) via Multer memory storage to **Cloudinary**, preview/open hosted URLs, and automatically clean up cloud files when an attachment or incident is deleted.
+- **Cloud Storage Attachments:** Upload incident evidence (PNG, JPEG, WEBP, GIF, PDF, TXT, CSV, JSON up to 5 MB) via Multer memory storage to **Cloudflare R2** (S3-compatible), preview/open hosted URLs, and automatically clean up cloud objects when an attachment or incident is deleted.
 - **Validation & Error Handling:** Zod schema validation, ObjectId param validation, and centralized Express error middleware returning structured JSON errors (`400`, `404`, `409`, `502`, `503`).
 
 ---
@@ -20,7 +20,7 @@ OpsPulse is a full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) appli
 - **Frontend:** React 19, Vite, Lucide Icons, custom responsive CSS
 - **Backend:** Node.js, Express.js, Zod, Helmet, CORS, Morgan, Multer
 - **Database:** MongoDB + Mongoose ODM
-- **Cloud Storage:** Cloudinary (`cloudinary` v2 SDK)
+- **Cloud Storage:** Cloudflare R2 (`@aws-sdk/client-s3`)
 - **Testing:** Vitest, Supertest, `mongodb-memory-server`
 
 ---
@@ -43,7 +43,7 @@ FriggaCloud task/
     │   ├── middleware/         # errorHandler.js, validate.js, upload.js
     │   ├── models/             # Service.js, Incident.js
     │   ├── routes/             # REST route definitions
-    │   ├── services/           # storageService.js (Cloudinary upload/delete)
+    │   ├── services/           # storageService.js (Cloudflare R2 S3-compatible upload/delete)
     │   ├── utils/seed.js       # Sample DevOps data seeder
     │   ├── app.js              # Express app (exported for tests)
     │   └── server.js           # DB connection & HTTP server startup
@@ -57,7 +57,7 @@ React UI ──(JSON / FormData)──▶ Express Routes ──▶ Zod & Multer 
                                       │
                     ┌─────────────────┴─────────────────┐
                     ▼                                   ▼
-            MongoDB (Mongoose)                Cloudinary Cloud Storage
+            MongoDB (Mongoose)                Cloudflare R2 Storage
          Services & Incidents DB             Incident Evidence & Logs
 ```
 
@@ -68,7 +68,7 @@ React UI ──(JSON / FormData)──▶ Express Routes ──▶ Zod & Multer 
 ### Prerequisites
 - Node.js `v18+` (tested on `v22.13.0`)
 - MongoDB (local instance or MongoDB Atlas URI)
-- Cloudinary account (free tier) for Cloud Storage attachments
+- Cloudflare R2 bucket & API token for Cloud Storage attachments
 
 ### 1. Clone & Configure Environment
 ```bash
@@ -82,9 +82,11 @@ PORT=5000
 NODE_ENV=development
 CLIENT_URL=http://localhost:5173
 MONGO_URI=mongodb+srv://<user>:<password>@cluster.mongodb.net/opspulse
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
+R2_ACCOUNT_ID=your_cloudflare_account_id
+R2_ACCESS_KEY_ID=your_r2_access_key_id
+R2_SECRET_ACCESS_KEY=your_r2_secret_access_key
+R2_BUCKET_NAME=opspulse-attachments
+R2_PUBLIC_URL=https://pub-your-bucket-hash.r2.dev
 ```
 
 *(Optional)* Create `client/.env` from `client/.env.example` if deploying frontend separately from the Vite proxy.
@@ -151,7 +153,7 @@ Runs the Vitest + Supertest integration suite against an in-memory MongoDB insta
 
 - **No User Authentication:** Intentionally omitted so reviewers can immediately seed and test all workflows; production deployments should add JWT/session auth and role-based access control.
 - **Polling vs. WebSockets:** Dashboard updates on user actions and manual refresh rather than real-time WebSocket push.
-- **Cloudinary Dependency for Live Uploads:** Without valid Cloudinary credentials in `server/.env`, attachment uploads return `503` while all core service/incident workflows continue working normally.
+- **Cloudflare R2 Dependency for Live Uploads:** Without valid R2 credentials in `server/.env`, attachment uploads return `503` while all core service/incident workflows continue working normally.
 
 ---
 

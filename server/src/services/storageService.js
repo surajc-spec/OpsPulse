@@ -1,66 +1,75 @@
-import { v2 as cloudinary } from 'cloudinary';
-import { env, isCloudinaryConfigured } from '../config/env.js';
+import crypto from 'node:crypto';
+import path from 'node:path';
+import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { env, isR2Configured } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
 
-if (isCloudinaryConfigured()) {
-  cloudinary.config({
-    cloud_name: env.cloudinary.cloudName,
-    api_key: env.cloudinary.apiKey,
-    api_secret: env.cloudinary.apiSecret,
-  });
+let r2Client = null;
+
+function getR2Client() {
+  if (!r2Client) {
+    r2Client = new S3Client({
+      region: 'auto',
+      endpoint: `https://${env.r2.accountId}.r2.cloudflarestorage.com`,
+      credentials: {
+        accessKeyId: env.r2.accessKeyId,
+        secretAccessKey: env.r2.secretAccessKey,
+      },
+    });
+  }
+  return r2Client;
 }
 
 /**
- * Upload a file buffer to Cloudinary under the opspulse/incidents folder.
+ * Upload a file buffer to Cloudflare R2 under incidents/<uuid>-<filename>.
  */
 export const uploadAttachment = async (buffer, { originalName, mimeType }) => {
-  if (!isCloudinaryConfigured()) {
+  if (!isR2Configured()) {
     throw new AppError(
-      'Cloud storage is not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in server/.env.',
+      'Cloudflare R2 is not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET_NAME in server/.env.',
       503
     );
   }
 
-  const isImage = mimeType.startsWith('image/');
-  const resourceType = isImage ? 'image' : 'raw';
+  const safeBase = path.basename(originalName).replace(/[^a-zA-Z0-9._-]/g, '_');
+  const objectKey = `incidents/${crypto.randomUUID()}-${safeBase}`;
 
-  return new Promise((resolve, reject) => {
-    const uploadStream = cloudinary.uploader.upload_stream(
-      {
-        folder: 'opspulse/incidents',
-        resource_type: resourceType,
-        use_filename: true,
-        unique_filename: true,
-        filename_override: originalName,
-      },
-      (error, result) => {
-        if (error) {
-          return reject(
-            new AppError(`Cloud storage upload failed: ${error.message}`, 502)
-          );
-        }
-
-        resolve({
-          url: result.secure_url,
-          publicId: result.public_id,
-          resourceType: result.resource_type || resourceType,
-        });
-      }
+  try {
+    await getR2Client().send(
+      new PutObjectCommand({
+        Bucket: env.r2.bucketName,
+        Key: objectKey,
+        Body: buffer,
+        ContentType: mimeType,
+      })
     );
+  } catch (error) {
+    throw new AppError(`Cloudflare R2 upload failed: ${error.message}`, 502);
+  }
 
-    uploadStream.end(buffer);
-  });
+  const publicBase =
+    env.r2.publicUrl ||
+    `https://${env.r2.accountId}.r2.cloudflarestorage.com/${env.r2.bucketName}`;
+
+  return {
+    url: `${publicBase}/${objectKey}`,
+    publicId: objectKey,
+    resourceType: mimeType.startsWith('image/') ? 'image' : 'raw',
+  };
 };
 
 /**
- * Delete a file from Cloudinary by publicId.
+ * Delete an object from Cloudflare R2 by its object key.
  */
-export const deleteAttachment = async (publicId, resourceType = 'image') => {
-  if (!isCloudinaryConfigured() || !publicId) {
+export const deleteAttachment = async (objectKey) => {
+  if (!isR2Configured() || !objectKey) {
     return;
   }
 
-  await cloudinary.uploader.destroy(publicId, {
-    resource_type: resourceType,
-  });
+  await getR2Client().send(
+    new DeleteObjectCommand({
+      Bucket: env.r2.bucketName,
+      Key: objectKey,
+    })
+  );
 };
